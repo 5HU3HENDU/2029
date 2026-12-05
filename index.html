@@ -100,6 +100,10 @@ footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line)}
 <p>But every one of today's 543 constituencies can be redrawn, split or merged, because new boundaries will follow the latest population. So no place loses its MP on paper today, and nobody can yet name the constituencies that will disappear. That list comes only when the Delimitation Commission publishes its draft.</p>
 <p>Use the toggle below to compare the passed bill with the population-based scenario that was debated.</p>
 
+<h2>Every state and UT: old seats vs new</h2>
+<p>Old is today's House, new is the government projection under the bill that passed. Projected, not final.</p>
+<div id="seatTable"></div>
+
 <h2>State by state</h2>
 <div class="controls">
   <select id="stateSel" aria-label="Choose a state"></select>
@@ -222,6 +226,20 @@ function renderState(){
   `;
 }
 
+function renderSeatTable(){
+  const tr = DATA.states.map(s=>{
+    const d = s.bill - s.now;
+    return `<tr><td>${s.name}${s.kind==="ut"?' <span class="tag">UT</span>':''}</td><td>${s.now}</td><td>${s.bill}</td><td class="pos">+${d}</td></tr>`;
+  }).join("");
+  const tn = DATA.states.reduce((a,s)=>a+s.now,0), tb = DATA.states.reduce((a,s)=>a+s.bill,0);
+  document.getElementById("seatTable").innerHTML = `
+    <div style="overflow-x:auto"><table>
+    <tr><th>State / UT</th><th>Old seats</th><th>New seats (projected)</th><th>Difference</th></tr>
+    ${tr}
+    <tr style="font-weight:700"><td>Total</td><td>${tn}</td><td>${tb}</td><td class="pos">+${tb-tn}</td></tr>
+    </table></div>`;
+}
+
 function renderSameVotes(){
   const scaled = {}; let now = {};
   DATA.states.forEach(s=>{
@@ -254,6 +272,7 @@ function renderSameVotes(){
 
 renderState();
 renderSameVotes();
+renderSeatTable();
 </script>
 </body>
 </html>
