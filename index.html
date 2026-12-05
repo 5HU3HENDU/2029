@@ -63,6 +63,10 @@ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 th{font-size:12.5px;color:var(--muted);font-weight:600}
+.sortbtn{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0;text-align:right;width:100%}
+th:first-child .sortbtn{text-align:left}
+.sortbtn:hover{color:var(--blue)}
+.sortbtn .arr{font-size:10px;color:var(--blue);margin-left:2px}
 .pos{color:#1a7a3c}.neg{color:var(--red)}
 footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line)}
 .tag{display:inline-block;background:#eef2f7;color:var(--blue);border-radius:5px;padding:1px 7px;font-size:12px;font-weight:600;margin-left:6px;vertical-align:2px}
@@ -227,26 +231,41 @@ function renderState(){
   `;
 }
 
+let seatSort = {col: -1, dir: -1}; // default: as listed (old seats, descending)
 function renderSeatTable(){
-  const tr = DATA.states.map(s=>{
-    const d = s.bill - s.now;
+  const rows = DATA.states.map(s=>{
     const fOld = s.seats.filter(x=>x.g==="F").length;
     const fNew = Math.round(s.bill/3);
     const mOld = s.now - fOld, mNew = s.bill - fNew;
-    const cd = v => `<td class="${v>0?'pos':''}">${v>0?'+'+v:v}</td>`;
-    return `<tr><td>${s.name}${s.kind==="ut"?' <span class="tag">UT</span>':''}</td><td>${s.now}</td><td>${s.bill}*</td>${cd(d)}<td>${fOld}</td><td>${fNew}*</td>${cd(fNew-fOld)}<td>${mOld}</td><td>${mNew}*</td>${cd(mNew-mOld)}</tr>`;
-  }).join("");
+    return [s.name + (s.kind==="ut"?' <span class="tag">UT</span>':''), s.name, s.now, s.bill, s.bill-s.now, fOld, fNew, fNew-fOld, mOld, mNew, mNew-mOld];
+  });
+  if (seatSort.col >= 0){
+    const c = seatSort.col, d = seatSort.dir;
+    rows.sort((a,b)=>{
+      const x = c===0 ? a[1] : a[c+1], y = c===0 ? b[1] : b[c+1];
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * d;
+    });
+  }
+  const cd = v => `<td class="${v>0?'pos':''}">${v>0?'+'+v:v}</td>`;
+  const tr = rows.map(r=>`<tr><td>${r[0]}</td><td>${r[2]}</td><td>${r[3]}*</td>${cd(r[4])}<td>${r[5]}</td><td>${r[6]}*</td>${cd(r[7])}<td>${r[8]}</td><td>${r[9]}*</td>${cd(r[10])}</tr>`).join("");
   const tn = DATA.states.reduce((a,s)=>a+s.now,0), tb = DATA.states.reduce((a,s)=>a+s.bill,0);
   const tfOld = DATA.states.reduce((a,s)=>a+s.seats.filter(x=>x.g==="F").length,0);
   const tfNew = DATA.states.reduce((a,s)=>a+Math.round(s.bill/3),0);
   const tmOld = tn-tfOld, tmNew = tb-tfNew;
-  const cd = v => `<td class="${v>0?'pos':''}" style="font-weight:700">${v>0?'+'+v:v}</td>`;
+  const cdt = v => `<td class="${v>0?'pos':''}" style="font-weight:700">${v>0?'+'+v:v}</td>`;
+  const heads = ["State / UT","Old seats","New seats","Diff","Women old","Women new","Diff","Men old","Men new","Diff"];
+  const ths = heads.map((h,i)=>`<th><button class="sortbtn" data-col="${i}">${h}<span class="arr">${seatSort.col===i?(seatSort.dir===1?'▲':'▼'):''}</span></button></th>`).join("");
   document.getElementById("seatTable").innerHTML = `
-    <div style="overflow-x:auto"><table>
-    <tr><th>State / UT</th><th>Old seats</th><th>New seats</th><th>Diff</th><th>Women old</th><th>Women new</th><th>Diff</th><th>Men old</th><th>Men new</th><th>Diff</th></tr>
+    <div style="overflow-x:auto"><table id="seatTbl">
+    <tr>${ths}</tr>
     ${tr}
-    <tr style="font-weight:700"><td>Total</td><td>${tn}</td><td>${tb}*</td>${cd(tb-tn)}<td>${tfOld}</td><td>${tfNew}*</td>${cd(tfNew-tfOld)}<td>${tmOld}</td><td>${tmNew}*</td>${cd(tmNew-tmOld)}</tr>
+    <tr style="font-weight:700"><td>Total</td><td>${tn}</td><td>${tb}*</td>${cdt(tb-tn)}<td>${tfOld}</td><td>${tfNew}*</td>${cdt(tfNew-tfOld)}<td>${tmOld}</td><td>${tmNew}*</td>${cdt(tmNew-tmOld)}</tr>
     </table></div>`;
+  document.querySelectorAll("#seatTbl .sortbtn").forEach(b=>b.addEventListener("click", ()=>{
+    const c = +b.dataset.col;
+    seatSort = seatSort.col===c ? {col:c, dir:-seatSort.dir} : {col:c, dir:c===0?1:-1};
+    renderSeatTable();
+  }));
 }
 
 function renderSameVotes(){
