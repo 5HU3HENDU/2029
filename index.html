@@ -101,8 +101,9 @@ footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line)}
 <p>Use the toggle below to compare the passed bill with the population-based scenario that was debated.</p>
 
 <h2>Every state and UT: old seats vs new</h2>
-<p>Old is today's House, new is the government projection under the bill that passed. Projected, not final.</p>
+<p>Old is today's House and its 2024 MPs, new is the government projection under the bill that passed. Projected, not final.</p>
 <div id="seatTable"></div>
+<p class="small">* New women's and men's counts are projected: women's seats are the one-third reservation, approximate, and the Commission decides which seats they are. Men's new count is the remainder. Old counts are MPs elected in 2024 (<a href="https://www.eci.gov.in/eci-backend/public/all_files/GE-2024-statistical-report/4-List-Of-Successful-Candidate.pdf">ECI</a>).</p>
 
 <h2>State by state</h2>
 <div class="controls">
@@ -229,14 +230,22 @@ function renderState(){
 function renderSeatTable(){
   const tr = DATA.states.map(s=>{
     const d = s.bill - s.now;
-    return `<tr><td>${s.name}${s.kind==="ut"?' <span class="tag">UT</span>':''}</td><td>${s.now}</td><td>${s.bill}</td><td class="pos">+${d}</td></tr>`;
+    const fOld = s.seats.filter(x=>x.g==="F").length;
+    const fNew = Math.round(s.bill/3);
+    const mOld = s.now - fOld, mNew = s.bill - fNew;
+    const cd = v => `<td class="${v>0?'pos':''}">${v>0?'+'+v:v}</td>`;
+    return `<tr><td>${s.name}${s.kind==="ut"?' <span class="tag">UT</span>':''}</td><td>${s.now}</td><td>${s.bill}*</td>${cd(d)}<td>${fOld}</td><td>${fNew}*</td>${cd(fNew-fOld)}<td>${mOld}</td><td>${mNew}*</td>${cd(mNew-mOld)}</tr>`;
   }).join("");
   const tn = DATA.states.reduce((a,s)=>a+s.now,0), tb = DATA.states.reduce((a,s)=>a+s.bill,0);
+  const tfOld = DATA.states.reduce((a,s)=>a+s.seats.filter(x=>x.g==="F").length,0);
+  const tfNew = DATA.states.reduce((a,s)=>a+Math.round(s.bill/3),0);
+  const tmOld = tn-tfOld, tmNew = tb-tfNew;
+  const cd = v => `<td class="${v>0?'pos':''}" style="font-weight:700">${v>0?'+'+v:v}</td>`;
   document.getElementById("seatTable").innerHTML = `
     <div style="overflow-x:auto"><table>
-    <tr><th>State / UT</th><th>Old seats</th><th>New seats (projected)</th><th>Difference</th></tr>
+    <tr><th>State / UT</th><th>Old seats</th><th>New seats</th><th>Diff</th><th>Women old</th><th>Women new</th><th>Diff</th><th>Men old</th><th>Men new</th><th>Diff</th></tr>
     ${tr}
-    <tr style="font-weight:700"><td>Total</td><td>${tn}</td><td>${tb}</td><td class="pos">+${tb-tn}</td></tr>
+    <tr style="font-weight:700"><td>Total</td><td>${tn}</td><td>${tb}*</td>${cd(tb-tn)}<td>${tfOld}</td><td>${tfNew}*</td>${cd(tfNew-tfOld)}<td>${tmOld}</td><td>${tmNew}*</td>${cd(tmNew-tmOld)}</tr>
     </table></div>`;
 }
 
